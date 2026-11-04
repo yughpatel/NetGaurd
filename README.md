@@ -32,7 +32,7 @@ Currently being refined based on faculty feedback:
 - [x] Address class imbalance (class-weighted Random Forest, SMOTE oversampling)
 - [x] Try a gradient-boosted tree model as a third model family
 - [ ] Retrain on a larger / more modern dataset (e.g. CIC-IDS2017/2018)
-- [ ] Package a saved model + inference script for scoring new records
+- [x] Package a saved model + inference script for scoring new records (`train_model.py`, `predict.py`, optional two-stage mode)
 
 `notebooks/analysis.ipynb` is an earlier, simpler exploratory pass (single KNN model, single train/test split) kept for reference; `src/` is the actively maintained pipeline described above.
 
@@ -44,3 +44,19 @@ cd ML-Based-Network-Intrusion-Detection-System
 pip install -r requirements.txt
 python run_evaluation.py
 ```
+
+Place `KDDTrain+.txt` and `KDDTest+.txt` in `data/raw/` first (they are gitignored). A full run takes about 75 minutes and can be restarted: finished models are checkpointed in `results/checkpoints/` and skipped on the next run (delete that folder to force a full rerun).
+
+Dependencies are pinned in `requirements.txt`. For tests, use `pip install -r requirements-dev.txt` and run `pytest`.
+
+## Using a trained model
+
+```
+python train_model.py category5 gradient_boosting_smote   # needs run_evaluation.py results first
+python train_model.py binary gradient_boosting
+python predict.py models/category5_gradient_boosting_smote.joblib input.txt out.csv
+# two-stage: binary model flags attacks, category model names them
+python predict.py models/category5_gradient_boosting_smote.joblib input.txt out.csv --binary models/binary_gradient_boosting.joblib
+```
+
+`input.txt` is a headerless NSL-KDD style file (41 feature columns, like `KDDTest+.txt`).
