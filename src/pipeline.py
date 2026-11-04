@@ -143,6 +143,18 @@ def select_hyperparams_via_cv(model_key: str, X, y, log=print) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def best_params_from_cv(model_key: str, cv_results: pd.DataFrame):
+    """Pick the CV row with the best macro-F1; returns (params, macro_f1)."""
+    param_names = list(MODEL_REGISTRY[model_key]["param_grid"][0].keys())
+    best_row = cv_results.loc[cv_results["f1_macro"].idxmax()]
+    best_params = {p: (None if pd.isna(best_row[p]) else best_row[p]) for p in param_names}
+    # numpy/pandas can upcast int params (e.g. n_estimators) to float when a
+    # column also holds None; cast back so the estimator gets ints, not floats.
+    best_params = {p: (int(v) if isinstance(v, (float, np.floating)) and v is not None and float(v).is_integer() else v)
+                   for p, v in best_params.items()}
+    return best_params, float(best_row["f1_macro"])
+
+
 def run_granularity(name: str, model_key: str, train_df: pd.DataFrame, test_df: pd.DataFrame, pre: Preprocessor, log=print) -> dict:
     log(f"\n=== {name} / {model_key} ===")
     y_train, y_test = TARGET_BUILDERS[name](train_df, test_df)
@@ -157,14 +169,8 @@ def run_granularity(name: str, model_key: str, train_df: pd.DataFrame, test_df: 
     log(f"  CV took {time.time() - t0:.1f}s")
     save_table(cv_results, f"{name}_{model_key}_cv_selection.csv")
 
-    param_names = list(MODEL_REGISTRY[model_key]["param_grid"][0].keys())
-    best_row = cv_results.loc[cv_results["f1_macro"].idxmax()]
-    best_params = {p: (None if pd.isna(best_row[p]) else best_row[p]) for p in param_names}
-    # numpy/pandas can upcast int params (e.g. n_estimators) to float when a
-    # column also holds None; cast back so the estimator gets ints, not floats.
-    best_params = {p: (int(v) if isinstance(v, (float, np.floating)) and v is not None and float(v).is_integer() else v)
-                   for p, v in best_params.items()}
-    log(f"  best params = {best_params} (by CV macro-F1 = {best_row['f1_macro']:.4f})")
+    best_params, best_f1 = best_params_from_cv(model_key, cv_results)
+    log(f"  best params = {best_params} (by CV macro-F1 = {best_f1:.4f})")
 
     X_fit, y_fit = (X_train, y_train)
     if MODEL_REGISTRY[model_key]["smote"]:
