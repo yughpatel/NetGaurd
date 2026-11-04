@@ -15,7 +15,7 @@ class RowModel:
         self.mapping = mapping
 
     def predict(self, X):
-        return np.array([self.mapping[v] for v in X["v"]])
+        return np.array([self.mapping[v] for v in X[:, 0]])
 
 
 def bundle(mapping):

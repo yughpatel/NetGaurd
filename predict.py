@@ -36,7 +36,8 @@ def load_records(path) -> pd.DataFrame:
 
 
 def predict(bundle, df: pd.DataFrame):
-    return bundle["model"].predict(bundle["preprocessor"].transform(df))
+    # Plain array: the model may have been fitted on one (after SMOTE).
+    return bundle["model"].predict(bundle["preprocessor"].transform(df).to_numpy())
 
 
 UNCLASSIFIED = "attack_unclassified"
