@@ -1,13 +1,13 @@
 # NetGuard
 
-NetGuard is a machine learning pipeline that classifies network traffic on the NSL-KDD dataset, built as a university coursework project. It compares K-Nearest Neighbors and class-weighted Random Forest across three label granularities (binary normal/attack, 5-category attack type, and full multiclass), with and without SMOTE oversampling for rare attack classes.
+NetGuard is a machine learning pipeline that classifies network traffic on the NSL-KDD dataset, built as a university coursework project. It compares K-Nearest Neighbors, class-weighted Random Forest and class-weighted gradient boosting across three label granularities (binary normal/attack, 5-category attack type, and full multiclass), with and without SMOTE oversampling for rare attack classes.
 
 ## How it works
 
 - Each network connection record is described by features like duration, protocol type, and byte count.
 - Models are tuned via stratified k-fold cross-validation on `KDDTrain+.txt`, then evaluated once on the official held-out `KDDTest+.txt` (which includes attack types never seen during training, by NSL-KDD design).
 - Three label granularities are evaluated: `binary` (normal/attack), `category5` (normal/dos/probe/r2l/u2r), and `multiclass` (raw attack type).
-- Two model families are compared: KNN and class-weighted Random Forest, each with a SMOTE variant that oversamples rare classes (capped growth, so classes like U2R aren't inflated to the size of "normal").
+- Three model families are compared: KNN, class-weighted Random Forest and class-weighted gradient boosting, each with a SMOTE variant that oversamples rare classes (capped growth, so classes like U2R aren't inflated to the size of "normal").
 
 ## Dataset
 
@@ -16,7 +16,7 @@ NetGuard is a machine learning pipeline that classifies network traffic on the N
 ## Tech Stack
 
 - **Language**: Python
-- **ML**: scikit-learn (KNN, Random Forest), imbalanced-learn (SMOTE)
+- **ML**: scikit-learn (KNN, Random Forest, HistGradientBoosting), imbalanced-learn (SMOTE)
 
 ## Results (held-out KDDTest+)
 

@@ -1,6 +1,7 @@
-"""Entry point: runs the full NIDS model evaluation pipeline (binary,
-5-category, and full multiclass KNN classifiers, each tuned via stratified
-CV on KDDTrain+ and evaluated on the official held-out KDDTest+ set) and
+"""Entry point: runs the full NIDS model evaluation pipeline (KNN, Random
+Forest and gradient boosting, each with and without SMOTE, on binary,
+5-category and full multiclass labels; hyperparameters tuned via stratified
+CV on KDDTrain+ and evaluated once on the official held-out KDDTest+ set) and
 writes tables to results/tables/ and plots to results/plots/.
 
 Usage: python run_evaluation.py
