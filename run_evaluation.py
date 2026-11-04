@@ -19,7 +19,7 @@ LOG_PATH = Path(__file__).resolve().parent / "results" / "evaluation_log.txt"
 
 def main():
     LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-    log_file = open(LOG_PATH, "w", encoding="utf-8")
+    log_file = open(LOG_PATH, "a" if any((LOG_PATH.parent / "checkpoints").glob("*.json")) else "w", encoding="utf-8")
 
     def log(msg=""):
         print(msg)

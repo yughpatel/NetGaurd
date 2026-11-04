@@ -1,3 +1,4 @@
+import json
 import time
 
 import numpy as np
@@ -10,6 +11,7 @@ from sklearn.neighbors import KNeighborsClassifier
 from src.constants import RANDOM_STATE
 from src.data_loader import load_test, load_train
 from src.evaluate import (
+    RESULTS_DIR,
     majority_baseline_accuracy,
     per_class_report,
     save_confusion_matrix_plot,
@@ -20,6 +22,7 @@ from src.preprocessing import Preprocessor
 from src.targets import TARGET_BUILDERS
 
 MAX_CV_FOLDS = 5
+CHECKPOINT_DIR = RESULTS_DIR / "checkpoints"
 
 # Cap on how far a rare class gets oversampled: min(count * SMOTE_GROWTH_CAP,
 # SMOTE_TARGET_CEILING). A class this rare (52 U2R rows) can't responsibly be
@@ -219,10 +222,20 @@ def run_all(log=print, model_keys=("knn", "random_forest", "gradient_boosting",
     log("Fitting preprocessor on training split only...")
     pre = Preprocessor().fit(train_df)
 
+    # Each finished (granularity, model) saves its test metrics, so a run
+    # that gets killed halfway (e.g. a restarted container) resumes instead
+    # of redoing hours of CV. Delete results/checkpoints/ to force a full rerun.
     results = {}
     for name in ["binary", "category5", "multiclass"]:
         for model_key in model_keys:
+            ckpt = CHECKPOINT_DIR / f"{name}_{model_key}.json"
+            if ckpt.exists():
+                log(f"\n=== {name} / {model_key} === (resumed from checkpoint)")
+                results[(name, model_key)] = {"test_metrics": json.loads(ckpt.read_text())}
+                continue
             results[(name, model_key)] = run_granularity(name, model_key, train_df, test_df, pre, log=log)
+            CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
+            ckpt.write_text(json.dumps(results[(name, model_key)]["test_metrics"], default=str))
 
     summary = pd.DataFrame([results[key]["test_metrics"] for key in results])
     cols = ["granularity", "model", "best_params", "accuracy", "majority_class_baseline_accuracy",
